@@ -24,7 +24,9 @@ def test_sigproc_angle_roundtrip():
     """ Check that angles keep their sign and value in sigproc format """
 
     cases = [(-0.93086, 'deg'), (-0.2039, 'deg'), (-0.001, 'deg'),
-             (-4.2214, 'deg'), (0.5, 'deg'), (17.21, 'hourangle')]
+             (-4.2214, 'deg'), (0.5, 'deg'), (17.21, 'hourangle'),
+             # Fractional seconds below 1e-4, which str() prints as 7.332e-05
+             (7.680555575921883, 'hourangle')]
     for value, unit in cases:
         packed = sigproc.to_sigproc_angle(Angle(value, unit=unit))
         decoded = sigproc.fil_double_to_angle(np.frombuffer(packed)[0])
