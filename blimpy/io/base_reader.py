@@ -35,10 +35,11 @@ class Reader(object):
         # Calculate the max data array size from available memory
         self.available_memory = psutil.virtual_memory().available
         logger.debug("Reader __init__ available_memory={}".format(self.available_memory))
-        if self.available_memory > GIGA:
-            self.max_data_array_size = self.available_memory - GIGA
-        else:
-            self.max_data_array_size = self.available_memory
+        # Leave 1 GB free, but never go below min(available, 1 GB). Otherwise the
+        # limit would collapse towards zero just above 1 GB of available memory.
+        self.max_data_array_size = max(self.available_memory - GIGA,
+                                       min(self.available_memory, GIGA))
+        if self.available_memory <= GIGA:
             logger.warning("Very low on memory, only {:.2f} MB available for use."
                            .format(float(self.available_memory) / 1e6))
         logger.debug("Reader __init__ max_data_array_size={}".format(self.max_data_array_size))
