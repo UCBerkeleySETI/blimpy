@@ -3,6 +3,7 @@ import blimpy as bl
 from tests.data import voyager_fil, voyager_h5
 import numpy as np
 import os
+from astropy.coordinates import Angle
 
 
 def test_sigproc_is_fil():
@@ -18,6 +19,18 @@ def test_sigproc_generate_headers():
     b = bl.Waterfall(voyager_fil)
     sigproc.generate_sigproc_header(a)
     sigproc.generate_sigproc_header(b)
+
+def test_sigproc_angle_roundtrip():
+    """ Check that angles keep their sign and value in sigproc format """
+
+    cases = [(-0.93086, 'deg'), (-0.2039, 'deg'), (-0.001, 'deg'),
+             (-4.2214, 'deg'), (0.5, 'deg'), (17.21, 'hourangle'),
+             # Fractional seconds below 1e-4, which str() prints as 7.332e-05
+             (7.680555575921883, 'hourangle')]
+    for value, unit in cases:
+        packed = sigproc.to_sigproc_angle(Angle(value, unit=unit))
+        decoded = sigproc.fil_double_to_angle(np.frombuffer(packed)[0])
+        assert np.isclose(decoded, value, rtol=0, atol=1e-6), (value, decoded)
 
 def test_fil_write():
     try:
@@ -50,4 +63,5 @@ def test_fil_write():
 if __name__ == "__main__":
     test_sigproc_is_fil()
     test_sigproc_generate_headers()
+    test_sigproc_angle_roundtrip()
     test_fil_write()

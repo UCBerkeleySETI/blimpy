@@ -310,6 +310,9 @@ def generate_sigproc_header(f):
 def to_sigproc_angle(angle_val):
     """ Convert an astropy.Angle to the ridiculous sigproc angle format string. """
     x = str(angle_val)
+    # Handle the sign separately: int('-0') is 0, which would drop it
+    sign = '-' if x.startswith('-') else ''
+    x = x.lstrip('-')
 
     if '.' in x:
         if 'h' in x:
@@ -326,7 +329,9 @@ def to_sigproc_angle(angle_val):
             d, m, s = int(x[0:x.index('d')]), int(x[x.index('d')+1:x.index('m')]), \
             int(x[x.index('m')+1:x.index('s')])
         ss = 0
-    num = str(d).zfill(2) + str(m).zfill(2) + str(s).zfill(2)+ '.' + str(ss).split(".")[-1]
+    # str(ss) uses scientific notation below 1e-4, so format it positionally
+    frac = np.format_float_positional(ss, trim='0').split(".")[-1]
+    num = sign + str(d).zfill(2) + str(m).zfill(2) + str(s).zfill(2)+ '.' + frac
     return np.float64(num).tobytes()
 
 
