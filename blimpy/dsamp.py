@@ -78,29 +78,12 @@ def downer(in_np_array, in_tsamp, group_size, out_dtype="float32"):
     # Initialise output array.
     out_np_array = np.zeros((out_nints, in_shape[1], in_shape[2]), dtype=out_dtype)
 
-    # ii1 : time index that is bumped by group_size
-    ii1 = 0
-
-    # For each output row .....
-    for mm in range(0, out_nints):
-
-        # For each time row of the input array to sum for current output row .....
-        for ii2 in range(ii1, ii1 + group_size):
-
-            # For each polarisation in the row .....
-            for jj in range(0, in_shape[1]):
-
-                # For each find channel column in the polarisation .....
-                for kk in range(0, in_shape[2]):
-
-                    # Increment output element by an input element.
-                    out_np_array[mm, jj, kk] += in_np_array[ii2, jj, kk]
-
-        # Log progress.
-        LOGGER.info(f"Completed {mm + 1} of {out_nints} output time samples.")
-
-        # Point to the next group.
-        ii1 += group_size
+    # Sum across independent groups in parallel array operations. Keep
+    # sample order and cast to out_dtype after each add, as in the scalar loop.
+    end = out_nints * group_size
+    for offset in range(group_size):
+        np.add(out_np_array, in_np_array[offset:end:group_size],
+               out=out_np_array, casting="unsafe")
 
     # Done.  Return output array.
     return out_np_array, out_tsamp, out_nints
